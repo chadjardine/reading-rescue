@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Word Quest: The Reading Rescue</title>
+<style>
+  :root{
+    --bg:#FBF3E2;
+    --panel:#FFFFFF;
+    --ink:#3A3540;
+    --orange:#FF8A3D;
+    --teal:#2BB3A3;
+    --purple:#8B6FE8;
+    --gold:#FFC93C;
+    --red:#F06060;
+    --shadow:0 6px 0 rgba(0,0,0,0.12);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--bg);
+    font-family:"Chalkboard SE","Comic Sans MS","Comic Sans",system-ui,sans-serif;
+    color:var(--ink);
+    overflow-x:hidden;
+  }
+  .screen{
+    display:none;
+    max-width:760px;
+    margin:0 auto;
+    padding:20px 16px 40px;
+    text-align:center;
+    animation:fadein .35s ease;
+  }
+  .screen.active{display:block;}
+  @keyframes fadein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  h1{font-size:2.4rem;margin:.3em 0;line-height:1.15;}
+  h2{font-size:1.7rem;margin:.4em 0;}
+  p.big{font-size:1.25rem;line-height:1.5;}
+
+  .btn{
+    font-family:inherit;
+    font-size:1.4rem;
+    color:#fff;
+    background:var(--teal);
+    border:none;
+    border-radius:22px;
+    padding:16px 32px;
+    margin:8px;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+    transition:transform .1s;
+  }
+  .btn:active{transform:translateY(4px);box-shadow:none;}
+  .btn.orange{background:var(--orange);}
+  .btn.purple{background:var(--purple);}
+  .btn.ghost{background:#fff;color:var(--ink);border:3px solid #E8DFC8;}
+  .btn.small{font-size:1.05rem;padding:10px 20px;}
+
+  /* family picker */
+  .pick-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:18px;}
+  .pick-card{
+    background:var(--panel);
+    border:4px solid transparent;
+    border-radius:26px;
+    padding:18px 22px;
+    width:140px;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+    font-family:inherit;
+    font-size:1.15rem;
+    color:var(--ink);
+  }
+  .pick-card .face{font-size:3.4rem;display:block;}
+  .pick-card:active{transform:scale(.96);}
+
+  /* map */
+  .map-path{display:flex;flex-direction:column;gap:14px;margin-top:16px;align-items:center;}
+  .map-node{
+    display:flex;align-items:center;gap:16px;
+    background:var(--panel);
+    border-radius:24px;
+    padding:14px 20px;
+    width:100%;max-width:460px;
+    box-shadow:var(--shadow);
+    cursor:pointer;
+    border:none;font-family:inherit;color:var(--ink);
+    text-align:left;
+  }
+  .map-node .icon{font-size:2.6rem;}
+  .map-node .label{flex:1;}
+  .map-node .label b{font-size:1.3rem;display:block;}
+  .map-node .label span{font-size:.95rem;opacity:.7;}
+  .map-node .status{font-size:1.9rem;}
+  .map-node.locked{opacity:.45;cursor:default;}
+  .map-node.done{border:3px solid var(--gold);}
+
+  /* play screen */
+  .hud{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+  .gems{font-size:1.4rem;letter-spacing:2px;}
+  .prompt{font-size:1.5rem;margin:10px 0 4px;}
+
+  .speaker{
+    font-size:3rem;background:var(--gold);border:none;border-radius:50%;
+    width:96px;height:96px;cursor:pointer;box-shadow:var(--shadow);
+    margin:10px auto;display:block;
+  }
+  .speaker:active{transform:scale(.94);}
+
+  .choices{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:18px;}
+  .word-card{
+    font-family:inherit;
+    background:var(--panel);
+    border:4px solid #EADFC6;
+    border-radius:24px;
+    padding:20px 30px;
+    font-size:2.5rem;
+    letter-spacing:.12em;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+    color:var(--ink);
+    min-width:150px;
+  }
+  .word-card:active{transform:scale(.96);}
+  .pic-card{font-size:4.2rem;padding:18px 28px;letter-spacing:0;}
+
+  .big-word{
+    font-size:4rem;
+    letter-spacing:.14em;
+    margin:16px 0 4px;
+    display:flex;justify-content:center;gap:2px;flex-wrap:wrap;
+  }
+  .big-word .g{padding:4px 6px;border-radius:12px;transition:background .15s, color .15s;}
+  .big-word .g.hl{background:var(--gold);}
+  .big-word .g.silent{color:#B9AFD8;}
+
+  /* build activity */
+  .slots{display:flex;justify-content:center;gap:10px;margin:18px 0;}
+  .slot{
+    width:86px;height:96px;
+    background:#fff;
+    border:4px dashed #D8CCAE;
+    border-radius:18px;
+    font-size:2.8rem;
+    display:flex;align-items:center;justify-content:center;
+    letter-spacing:.05em;
+  }
+  .slot.filled{border-style:solid;border-color:var(--teal);animation:pop .25s;}
+  .tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;}
+  .tile{
+    font-family:inherit;
+    width:86px;height:86px;
+    font-size:2.6rem;
+    background:var(--panel);
+    border:4px solid #EADFC6;
+    border-radius:18px;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+    color:var(--ink);
+  }
+  .tile:active{transform:scale(.94);}
+  .tile.used{opacity:0;pointer-events:none;}
+
+  .helper-row{margin-top:14px;}
+
+  .story-art{font-size:5rem;margin:10px 0;}
+  .story-box{
+    background:var(--panel);
+    border-radius:26px;
+    padding:22px 26px;
+    box-shadow:var(--shadow);
+    font-size:1.45rem;
+    line-height:1.6;
+    letter-spacing:.03em;
+    margin:14px auto;
+    max-width:560px;
+  }
+
+  .feedback{
+    min-height:2.2rem;
+    font-size:1.5rem;
+    margin-top:14px;
+    font-weight:bold;
+  }
+  .feedback.good{color:var(--teal);}
+  .feedback.oops{color:var(--purple);}
+
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-9px)}
+    40%{transform:translateX(9px)}
+    60%{transform:translateX(-6px)}
+    80%{transform:translateX(6px)}
+  }
+  .shake{animation:shake .4s;}
+  @keyframes pop{
+    0%{transform:scale(.5)}
+    70%{transform:scale(1.15)}
+    100%{transform:scale(1)}
+  }
+  .pop{animation:pop .3s;}
+
+  .confetti-bit{
+    position:fixed;top:-40px;font-size:1.8rem;z-index:99;
+    animation:fall linear forwards;pointer-events:none;
+  }
+  @keyframes fall{
+    to{transform:translateY(110vh) rotate(540deg);}
+  }
+
+  /* assessment result stars */
+  .tier-row{
+    display:flex;align-items:center;gap:12px;
+    background:var(--panel);border-radius:18px;
+    padding:10px 18px;margin:8px auto;max-width:380px;
+    box-shadow:var(--shadow);font-size:1.2rem;text-align:left;
+  }
+  .tier-row .t-icon{font-size:1.8rem;}
+  .tier-row .t-name{flex:1;}
+  .tier-row .t-mark{font-size:1.6rem;}
+
+  /* parent modal */
+  .modal-bg{
+    display:none;position:fixed;inset:0;background:rgba(40,30,60,.5);
+    z-index:50;padding:20px;overflow-y:auto;
+  }
+  .modal-bg.open{display:block;}
+  .modal{
+    background:#fff;border-radius:24px;max-width:620px;margin:30px auto;
+    padding:26px 30px;text-align:left;font-size:1.02rem;line-height:1.55;
+  }
+  .modal h3{margin-top:0;}
+  .modal ul{padding-left:20px;}
+
+  .skill-chip{
+    display:inline-block;background:#F1E8FF;color:var(--purple);
+    border-radius:14px;padding:4px 14px;font-size:1rem;margin-bottom:6px;
+  }
+  @media (max-width:500px){
+    .word-card{font-size:2rem;min-width:120px;padding:16px 20px;}
+    .big-word{font-size:3rem;}
+    .slot,.tile{width:64px;height:72px;font-size:2.1rem;}
+    h1{font-size:1.9rem;}
+  }
+</style>
+</head>
+<body>
+
+<!-- TITLE -->
+<div class="screen active" id="scr-title">
+  <div class="story-art">🐲✨🏰</div>
+  <h1>Word Quest<br><span style="font-size:1.4rem;color:var(--purple)">The Reading Rescue</span></h1>
+  <p class="big">A dragon took someone you love!<br>Read magic words. Save them!</p>
+  <button class="btn orange" id="btn-start">▶ Play</button>
+  <br>
+  <button class="btn ghost small" id="btn-parents">👨‍👩‍👧 For Grown-Ups</button>
+</div>
+
+<!-- PICK FAMILY MEMBER -->
+<div class="screen" id="scr-pick">
+  <h2>Who did the dragon take?</h2>
+  <p class="big">Tap one! 👇</p>
+  <div class="pick-grid" id="pick-grid"></div>
+</div>
+
+<!-- INTRO STORY -->
+<div class="screen" id="scr-intro">
+  <div class="story-art" id="intro-art">🐲</div>
+  <div class="story-box" id="intro-text"></div>
+  <button class="btn ghost small" id="btn-intro-listen">🔊 Hear it</button>
+  <br>
+  <button class="btn orange" id="btn-intro-go">Go! 🦉</button>
+</div>
+
+<!-- OWL ASSESSMENT -->
+<div class="screen" id="scr-assess">
+  <div class="hud">
+    <span style="font-size:2.6rem">🦉</span>
+    <div class="gems" id="assess-gems"></div>
+  </div>
+  <h2>Ollie's word game!</h2>
+  <div id="assess-area"></div>
+  <div class="feedback" id="assess-feedback"></div>
+  <br>
+  <button class="btn ghost small" id="btn-assess-skip">Skip (grown-ups)</button>
+</div>
+
+<!-- ASSESSMENT RESULT -->
+<div class="screen" id="scr-assess-result">
+  <div class="story-art">🦉✨</div>
+  <h2 id="result-title"></h2>
+  <div id="result-tiers"></div>
+  <div class="story-box" id="result-text"></div>
+  <button class="btn ghost small" id="btn-result-listen">🔊 Hear it</button>
+  <br>
+  <button class="btn orange" id="btn-result-go">Go! 🗺️</button>
+</div>
+
+<!-- MAP -->
+<div class="screen" id="scr-map">
+  <h2>🗺️ The Map</h2>
+  <p class="big" id="map-sub"></p>
+  <div class="map-path" id="map-path"></div>
+  <br>
+  <button class="btn ghost small" id="btn-owl-again">🦉 Check my reading</button>
+  <button class="btn ghost small" id="btn-map-home">🏠</button>
+</div>
+
+<!-- LEVEL STORY -->
+<div class="screen" id="scr-story">
+  <div class="story-art" id="story-art"></div>
+  <h2 id="story-title"></h2>
+  <span class="skill-chip" id="story-skill"></span>
+  <div class="story-box" id="story-text"></div>
+  <button class="btn ghost small" id="btn-story-listen">🔊 Hear it</button>
+  <br>
+  <button class="btn orange" id="btn-story-go">Go! ⚔️</button>
+</div>
+
+<!-- PLAY -->
+<div class="screen" id="scr-play">
+  <div class="hud">
+    <button class="btn ghost small" id="btn-quit">🗺️ Map</button>
+    <div class="gems" id="gems"></div>
+  </div>
+  <h2 id="play-title"></h2>
+  <div id="challenge-area"></div>
+  <div class="feedback" id="feedback"></div>
+</div>
+
+<!-- LEVEL WIN -->
+<div class="screen" id="scr-levelwin">
+  <div class="story-art" id="win-art">⭐</div>
+  <h1 id="win-title"></h1>
+  <div class="story-box" id="win-text"></div>
+  <button class="btn orange" id="btn-win-next">Go! 🗺️</button>
+</div>
+
+<!-- FINAL RESCUE -->
+<div class="screen" id="scr-rescue">
+  <div class="story-art" id="rescue-art"></div>
+  <h1>You did it! 🎉</h1>
+  <div class="story-box" id="rescue-text"></div>
+  <button class="btn ghost small" id="btn-rescue-listen">🔊 Hear it</button>
+  <br>
+  <button class="btn purple" id="btn-play-again">Play again 🗺️</button>
+</div>
+
+<!-- PARENT MODAL -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h3>For Grown-Ups 👋</h3>
+    <p>This game follows <b>structured literacy</b> — the approach recommended for children with dyslexia (Orton-Gillingham style):</p>
+    <ul>
+      <li><b>Placement check:</b> Ollie the Owl's "word game" at the start is a quick, no-pressure listening assessment (tap the word you hear). It samples each skill, stops before frustration, and places your child at the right world. Skills already mastered get a star; the game starts where practice is needed. Re-run it anytime with "🦉 Check my reading" on the map.</li>
+      <li><b>Adaptive practice:</b> Every word your child misses is remembered and quietly woven back into later levels until it's read correctly — extra practice lands exactly on the weak spots.</li>
+      <li><b>Systematic &amp; cumulative:</b> Worlds progress short a/i → short o/u/e → digraphs (sh, ch, th, ck) → blends (fr, st, mp) → magic e. Each world only uses patterns already taught.</li>
+      <li><b>Independent play:</b> Every instruction and story is read aloud automatically, and any 🔊 button repeats it — your child never has to decode text above their level to play. Story language starts very simple and grows slightly richer in later worlds.</li>
+      <li><b>Multisensory:</b> "Sound it out" highlights each letter while saying its sound, then blends the word.</li>
+      <li><b>Errors are safe:</b> Wrong answers never lose points — the game replays, sounds it out, and lets your child try again.</li>
+    </ul>
+    <p><b>Tips:</b> Sit with your child the first time. The computer's letter sounds are approximate — model the "pure" sound yourself (say /b/ not "buh") when you can. Keep sessions short (one world is plenty). Celebrate effort, not speed.</p>
+    <p><b>Sound is essential!</b> Turn the volume up. If you hear no voice, try Chrome or Safari.</p>
+    <button class="btn small" id="btn-close-modal">Close</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Word Quest: The Reading Rescue
+   Structured-literacy reading game for early / dyslexic readers,
+   with placement assessment and adaptive review.
+   ============================================================ */
+
+const $  = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ---------- speech ---------- */
+let voice = null;
+function pickVoice(){
+  try{
+    const vs = speechSynthesis.getVoices().filter(v=>v.lang && v.lang.startsWith("en"));
+    voice = vs.find(v=>/samantha|karen|serena|google us english/i.test(v.name)) || vs[0] || null;
+  }catch(e){}
+}
+if ("speechSynthesis" in window){
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+function speak(text, rate=0.85){
+  return new Promise(res=>{
+    if(!("speechSynthesis" in window) || !text){ return res(); }
+    try{
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = rate; u.pitch = 1.05; u.lang = "en-US";
+      if(voice) u.voice = voice;
+      let done = false;
+      const finish = ()=>{ if(!done){ done = true; res(); } };
+      u.onend = finish; u.onerror = finish;
+      speechSynthesis.speak(u);
+      setTimeout(finish, 800 + text.length*350);   /* safety net */
+    }catch(e){ res(); }
+  });
+}
+function hush(){ try{ speechSynthesis.cancel(); }catch(e){} }
+
+/* ---------- letter sounds (approximate for TTS) ---------- */
+const SOUNDS = {
+  a:"ah", b:"buh", c:"kuh", d:"duh", e:"eh", f:"ffff", g:"guh", h:"huh",
+  i:"ih", j:"juh", k:"kuh", l:"llll", m:"mmmm", n:"nnnn", o:"aw", p:"puh",
+  q:"kwuh", r:"ruh", s:"ssss", t:"tuh", u:"uh", v:"vvvv", w:"wuh", x:"ks",
+  y:"yuh", z:"zzzz", sh:"shh", ch:"chuh", th:"thh", ck:"kuh"
+};
+const MAGIC = { a:"ay", i:"eye", o:"oh", u:"you" };
+
+/* ---------- words ----------
+   w = word, g = graphemes, e = emoji (null = no picture),
+   m = magic-e word                                             */
+const W = (w,g,e,m)=>({w,g,e:e||null,m:!!m});
+
+const WORDS = [
+  /* World 1 — short a & i, basic consonants */
+  [ W("cat",["c","a","t"],"🐱"), W("hat",["h","a","t"],"🎩"),
+    W("map",["m","a","p"],"🗺️"), W("pig",["p","i","g"],"🐷"),
+    W("bag",["b","a","g"],"👜"), W("pan",["p","a","n"],"🍳"),
+    W("rat",["r","a","t"],"🐀"), W("six",["s","i","x"],"6️⃣"),
+    W("ham",["h","a","m"],"🍖"), W("lip",["l","i","p"],"👄"),
+    W("sit",["s","i","t"]), W("big",["b","i","g"]),
+    W("ran",["r","a","n"]), W("dig",["d","i","g"]),
+    W("fin",["f","i","n"]), W("win",["w","i","n"]) ],
+  /* World 2 — short o, u, e */
+  [ W("dog",["d","o","g"],"🐶"), W("sun",["s","u","n"],"☀️"),
+    W("bug",["b","u","g"],"🐛"), W("bed",["b","e","d"],"🛏️"),
+    W("cup",["c","u","p"],"🥤"), W("box",["b","o","x"],"📦"),
+    W("fox",["f","o","x"],"🦊"), W("bus",["b","u","s"],"🚌"),
+    W("jet",["j","e","t"],"✈️"), W("hen",["h","e","n"],"🐔"),
+    W("log",["l","o","g"],"🪵"), W("net",["n","e","t"],"🥅"),
+    W("ten",["t","e","n"],"🔟"), W("hot",["h","o","t"],"🔥"),
+    W("run",["r","u","n"]), W("mud",["m","u","d"]),
+    W("red",["r","e","d"]), W("pot",["p","o","t"]) ],
+  /* World 3 — digraphs sh ch th ck */
+  [ W("fish",["f","i","sh"],"🐟"), W("ship",["sh","i","p"],"🚢"),
+    W("duck",["d","u","ck"],"🦆"), W("sock",["s","o","ck"],"🧦"),
+    W("shop",["sh","o","p"],"🏬"), W("chip",["ch","i","p"],"🍟"),
+    W("bath",["b","a","th"],"🛁"), W("chin",["ch","i","n"]),
+    W("thin",["th","i","n"]), W("much",["m","u","ch"]),
+    W("wish",["w","i","sh"]), W("rich",["r","i","ch"]),
+    W("shed",["sh","e","d"]), W("dash",["d","a","sh"]),
+    W("kick",["k","i","ck"]), W("chat",["ch","a","t"]) ],
+  /* World 4 — blends */
+  [ W("frog",["f","r","o","g"],"🐸"), W("flag",["f","l","a","g"],"🚩"),
+    W("drum",["d","r","u","m"],"🥁"), W("nest",["n","e","s","t"],"🪺"),
+    W("hand",["h","a","n","d"],"✋"), W("milk",["m","i","l","k"],"🥛"),
+    W("crab",["c","r","a","b"],"🦀"), W("sled",["s","l","e","d"],"🛷"),
+    W("lamp",["l","a","m","p"],"💡"), W("swim",["s","w","i","m"],"🏊"),
+    W("stop",["s","t","o","p"],"🛑"), W("gift",["g","i","f","t"],"🎁"),
+    W("jump",["j","u","m","p"]), W("spin",["s","p","i","n"]),
+    W("twig",["t","w","i","g"]), W("fast",["f","a","s","t"]),
+    W("grin",["g","r","i","n"]), W("plan",["p","l","a","n"]) ],
+  /* World 5 — magic e */
+  [ W("cake",["c","a","k","e"],"🎂",1), W("bike",["b","i","k","e"],"🚲",1),
+    W("home",["h","o","m","e"],"🏠",1), W("kite",["k","i","t","e"],"🪁",1),
+    W("rope",["r","o","p","e"],"🪢",1), W("bone",["b","o","n","e"],"🦴",1),
+    W("five",["f","i","v","e"],"5️⃣",1), W("wave",["w","a","v","e"],"🌊",1),
+    W("note",["n","o","t","e"],"🎵",1), W("time",["t","i","m","e"],"⏰",1),
+    W("gate",["g","a","t","e"],null,1), W("name",["n","a","m","e"],null,1),
+    W("ride",["r","i","d","e"],null,1), W("made",["m","a","d","e"],null,1),
+    W("hope",["h","o","p","e"],null,1), W("lake",["l","a","k","e"],null,1),
+    W("cute",["c","u","t","e"],null,1), W("tune",["t","u","n","e"],null,1) ]
+];
+
+/* sounds for one word's graphemes; silent letters return null */
+function soundsFor(word){
+  const gs = word.g;
+  if(!word.m) return gs.map(g=>SOUNDS[g]||g);
+  let vowelIdx = -1;
+  for(let i=gs.length-2;i>=0;i--){
+    if(MAGIC[gs[i]]){ vowelIdx=i; break; }
+  }
+  return gs.map((g,i)=>{
+    if(i===gs.length-1 && g==="e") return null;
+    if(i===vowelIdx) return MAGIC[g];
+    return SOUNDS[g]||g;
+  });
+}
+
+/* ---------- worlds ----------
+   Story language grows slightly richer world by world,
+   but everything is always read aloud.                          */
+const WORLDS = [
+  { name:"Whispering Woods", icon:"🌲", skill:"short a · short i",
+    story:m=>`Vines block the path! Read a word. Zap a vine! Go, go, go!`,
+    win:m=>`The vines are gone! On to the river!` },
+  { name:"River of Sounds", icon:"🌊", skill:"short o · u · e",
+    story:m=>`The bridge is broken! Each word you read fixes it. Then you can cross!`,
+    win:m=>`The bridge is fixed! You cross the river. Great job!` },
+  { name:"Echo Cave", icon:"🦇", skill:"sh · ch · th · ck",
+    story:m=>`This cave is so dark! Read the words to light the lamps and find the way out.`,
+    win:m=>`The cave is bright now! You found the way out!` },
+  { name:"Windy Mountain", icon:"🏔️", skill:"blends like fr · st · mp",
+    story:m=>`The wind up here is strong! Read the strong words to make stepping stones and climb to the top.`,
+    win:m=>`You made it to the top of the mountain! Look — there is the Crystal Castle!` },
+  { name:"Crystal Castle", icon:"🏰", skill:"magic e (cake, bike)",
+    story:m=>`The castle door has magic locks. Only MAGIC E words open them! The e at the end is quiet — it makes the vowel say its name. Read the magic words and save ${m.label}!`,
+    win:m=>`` }
+];
+
+const CHALLENGES_PER_LEVEL = 8;
+
+/* ---------- family members ---------- */
+const FAMILY = [
+  {k:"mom",     label:"Mom",     e:"👩", they:"she", them:"her"},
+  {k:"dad",     label:"Dad",     e:"👨", they:"he",  them:"him"},
+  {k:"grandma", label:"Grandma", e:"👵", they:"she", them:"her"},
+  {k:"grandpa", label:"Grandpa", e:"👴", they:"he",  them:"him"},
+  {k:"sister",  label:"Sister",  e:"👧", they:"she", them:"her"},
+  {k:"brother", label:"Brother", e:"👦", they:"he",  them:"him"}
+];
+
+/* ---------- state & save ---------- */
+let save = {
+  member:null, unlocked:1, done:[false,false,false,false,false], rescued:false,
+  assessed:false,
+  wordMiss:{},      /* word -> running miss count */
+  review:[]         /* words to weave back into later levels */
+};
+try{
+  const raw = localStorage.getItem("wordQuestSave");
+  if(raw) save = Object.assign(save, JSON.parse(raw));
+}catch(e){}
+function persist(){ try{ localStorage.setItem("wordQuestSave", JSON.stringify(save)); }catch(e){} }
+
+let state  = null;   /* current level play state */
+let assess = null;   /* current assessment state */
+const saidInstr = { listen:0, build:0, read:0 };  /* spoken-instruction counters (per session) */
+
+/* ---------- adaptive tracking ---------- */
+function recordMiss(word){
+  save.wordMiss[word.w] = (save.wordMiss[word.w]||0) + 1;
+  if(!save.review.includes(word.w)) save.review.push(word.w);
+  persist();
+}
+function recordHit(word, firstTry){
+  if(!firstTry) return;
+  const i = save.review.indexOf(word.w);
+  if(i > -1) save.review.splice(i,1);
+  if(save.wordMiss[word.w]) save.wordMiss[word.w] = Math.max(0, save.wordMiss[word.w]-1);
+  persist();
+}
+
+/* ---------- helpers ---------- */
+function show(id){
+  hush();
+  $$(".screen").forEach(s=>s.classList.remove("active"));
+  $(id).classList.add("active");
+  window.scrollTo(0,0);
+}
+function shuffle(a){
+  a = a.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+function member(){ return FAMILY.find(f=>f.k===save.member) || FAMILY[2]; }
+
+const PRAISE  = ["Yes!","You did it!","Great!","Super!","Wow!"];
+const praise  = ()=>PRAISE[Math.floor(Math.random()*PRAISE.length)];
+
+function confetti(){
+  const bits = ["⭐","🎉","💛","✨","💜","🧡"];
+  for(let i=0;i<36;i++){
+    const b = document.createElement("div");
+    b.className = "confetti-bit";
+    b.textContent = bits[Math.floor(Math.random()*bits.length)];
+    b.style.left = Math.random()*100+"vw";
+    b.style.animationDuration = (1.6+Math.random()*1.6)+"s";
+    b.style.animationDelay = (Math.random()*0.5)+"s";
+    document.body.appendChild(b);
+    setTimeout(()=>b.remove(), 4000);
+  }
+}
+
+/* ---------- sound it out (multisensory core) ---------- */
+let soundingOut = false;
+async function soundOut(word, spanEls){
+  if(soundingOut) return;
+  soundingOut = true;
+  hush();
+  const sounds = soundsFor(word);
+  for(let i=0;i<word.g.length;i++){
+    if(spanEls && spanEls[i]) spanEls[i].classList.add("hl");
+    if(sounds[i]) await speak(sounds[i], 0.65);
+    else await speak("silent e", 0.85);
+    await new Promise(r=>setTimeout(r,120));
+    if(spanEls && spanEls[i]) spanEls[i].classList.remove("hl");
+  }
+  await speak(word.w, 0.8);
+  soundingOut = false;
+}
+
+function bigWordEl(word, revealSilent){
+  const div = document.createElement("div");
+  div.className = "big-word";
+  const spans = word.g.map((g,i)=>{
+    const s = document.createElement("span");
+    s.className = "g";
+    s.textContent = g;
+    if(word.m && i===word.g.length-1 && g==="e" && revealSilent) s.classList.add("silent");
+    div.appendChild(s);
+    return s;
+  });
+  return {el:div, spans};
+}
+
+/* ============================================================
+   OLLIE'S PLACEMENT ASSESSMENT
+   Listening check: 2 items per skill tier, tap the word you
+   hear. Stops early if a tier is clearly too hard (both wrong).
+   ============================================================ */
+const ASSESS_PER_TIER = 2;
+
+function startAssessment(){
+  assess = {
+    items:[], idx:0,
+    tierWrong:WORLDS.map(()=>0),
+    tierSeen:WORLDS.map(()=>0),
+    stoppedAt:null
+  };
+  for(let t=0;t<WORLDS.length;t++){
+    shuffle(WORDS[t]).slice(0,ASSESS_PER_TIER).forEach(w=>assess.items.push({tier:t, word:w}));
+  }
+  show("#scr-assess");
+  $("#assess-feedback").textContent = "";
+  speak("Hoo hoo! I am Ollie the owl. Let's play! Tap the word you hear.").then(()=>renderAssessItem());
+}
+
+function renderAssessGems(){
+  let s = "";
+  for(let i=0;i<assess.items.length;i++) s += (i<assess.idx) ? "⭐" : "▫️";
+  $("#assess-gems").textContent = s;
+}
+
+function renderAssessItem(){
+  if(!assess || assess.idx >= assess.items.length) return finishAssessment();
+  renderAssessGems();
+  const it = assess.items[assess.idx];
+  const area = $("#assess-area");
+  area.innerHTML = "";
+  $("#assess-feedback").textContent = "";
+
+  const p = document.createElement("p");
+  p.className = "prompt";
+  p.textContent = "Tap it! 👂";
+  area.appendChild(p);
+
+  const spk = document.createElement("button");
+  spk.className = "speaker";
+  spk.textContent = "🔊";
+  spk.onclick = ()=>{ hush(); speak(it.word.w, 0.75); };
+  area.appendChild(spk);
+
+  const options = shuffle([it.word, ...similarityPick(it.word, WORDS[it.tier], 2)]);
+  const row = document.createElement("div");
+  row.className = "choices";
+  let answered = false;
+  options.forEach(opt=>{
+    const b = document.createElement("button");
+    b.className = "word-card";
+    b.textContent = opt.w;
+    b.onclick = async ()=>{
+      if(answered) return;
+      answered = true;
+      assess.tierSeen[it.tier]++;
+      const fb = $("#assess-feedback");
+      if(opt.w === it.word.w){
+        b.classList.add("pop");
+        fb.textContent = "⭐ " + praise();
+        fb.className = "feedback good";
+        hush(); await speak(praise(), 1.0);
+      }else{
+        assess.tierWrong[it.tier]++;
+        recordMiss(it.word);
+        b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+        fb.textContent = "Good try! 💛";
+        fb.className = "feedback oops";
+        hush(); await speak("Good try!", 1.0);
+      }
+      assess.idx++;
+      /* frustration guard: both items of a tier wrong → stop here */
+      if(assess.tierWrong[it.tier] >= ASSESS_PER_TIER){
+        assess.stoppedAt = it.tier;
+        return finishAssessment();
+      }
+      setTimeout(renderAssessItem, 350);
+    };
+    row.appendChild(b);
+  });
+  area.appendChild(row);
+  setTimeout(()=>speak(it.word.w, 0.75), 300);
+}
+
+function finishAssessment(){
+  /* placement: first tier with any error; all earlier tiers = mastered */
+  let startW = assess ? assess.tierWrong.findIndex((w,t)=>assess.tierSeen[t]>0 && w>0) : 0;
+  let aced = false;
+  if(startW === -1){
+    /* no errors anywhere → open everything, start at the last world */
+    aced = true;
+    startW = WORLDS.length-1;
+  }
+  save.done = WORLDS.map((_,i)=> i < startW);
+  save.unlocked = aced ? WORLDS.length : startW+1;
+  save.assessed = true;
+  persist();
+
+  /* kid-friendly result */
+  const tiersEl = $("#result-tiers");
+  tiersEl.innerHTML = "";
+  WORLDS.forEach((w,i)=>{
+    const row = document.createElement("div");
+    row.className = "tier-row";
+    const mark = save.done[i] ? "⭐" : (i===startW ? "▶️" : "🔒");
+    row.innerHTML = `<span class="t-icon">${w.icon}</span><span class="t-name">${w.name}</span><span class="t-mark">${mark}</span>`;
+    tiersEl.appendChild(row);
+  });
+  const nStars = save.done.filter(Boolean).length;
+  const title = aced ? "Wow! You know so much!" : (nStars>0 ? `You have ${nStars} star${nStars>1?"s":""}!` : "Let's learn new magic!");
+  const txt = aced
+    ? `You read all the words! Every land is open. Go save ${member().label}!`
+    : `We start at: ${WORLDS[startW].icon} ${WORLDS[startW].name}! Let's go!`;
+  $("#result-title").textContent = title;
+  $("#result-text").textContent = txt;
+  $("#btn-result-listen").onclick = ()=>{ hush(); speak(title + " " + txt, 0.9); };
+  show("#scr-assess-result");
+  speak(title + " " + txt, 0.9);
+  assess = null;
+}
+
+/* ============================================================
+   LEVEL ENGINE (adaptive)
+   ============================================================ */
+function buildChallenges(worldIdx){
+  const challenges = [];
+  const used = new Set();
+  const types = shuffle(["listen","build","read","listen","build","read","listen","build"]);
+
+  /* review words from earlier worlds the child has missed before */
+  const reviewPool = [];
+  for(let wi=0; wi<worldIdx; wi++)
+    for(const w of WORDS[wi])
+      if(save.review.includes(w.w)) reviewPool.push(w);
+  shuffle(reviewPool);
+  let reviewLeft = Math.min(2, reviewPool.length);
+
+  /* current-world words, most-missed first */
+  const main = shuffle(WORDS[worldIdx])
+    .sort((a,b)=>(save.wordMiss[b.w]||0)-(save.wordMiss[a.w]||0));
+
+  for(const t of types){
+    let word = null;
+    if(reviewLeft > 0 && t !== "read"){
+      word = reviewPool.find(w=>!used.has(w.w));
+      if(word) reviewLeft--;
+    }
+    if(!word){
+      const src = (t==="read") ? main.filter(w=>w.e) : main;
+      word = src.find(w=>!used.has(w.w)) || main.find(w=>!used.has(w.w)) || main[0];
+    }
+    used.add(word.w);
+    challenges.push({type: (t==="read" && !word.e) ? "listen" : t, word});
+  }
+  return challenges;
+}
+
+function startWorld(i){
+  state = { world:i, idx:0, challenges:buildChallenges(i), locked:false, misses:0 };
+  const w = WORLDS[i];
+  $("#story-art").textContent = w.icon;
+  $("#story-title").textContent = w.name;
+  $("#story-skill").textContent = "Magic: " + w.skill;
+  const txt = w.story(member());
+  $("#story-text").textContent = txt;
+  show("#scr-story");
+  speak(txt, 0.9);
+}
+
+function renderGems(){
+  let s = "";
+  for(let i=0;i<CHALLENGES_PER_LEVEL;i++) s += (i<state.idx) ? "💎" : "▫️";
+  $("#gems").textContent = s;
+}
+
+function feedback(msg, good){
+  const f = $("#feedback");
+  f.textContent = msg;
+  f.className = "feedback " + (good?"good":"oops");
+}
+
+function playChallenge(){
+  state.locked = false;
+  state.misses = 0;
+  renderGems();
+  feedback("", true);
+  const w = WORLDS[state.world];
+  $("#play-title").textContent = w.icon + " " + w.name;
+  const c = state.challenges[state.idx];
+  const area = $("#challenge-area");
+  area.innerHTML = "";
+  if(c.type==="listen") renderListen(c, area);
+  else if(c.type==="build") renderBuild(c, area);
+  else renderRead(c, area);
+  show("#scr-play");
+}
+
+/* speak the how-to the first couple of times, then just the word */
+async function speakIntro(type, wordText){
+  const lines = {
+    listen:"Tap the word you hear.",
+    build:"Make the word. Tap the letters in order.",
+    read:"Read the word out loud. Then tap the picture."
+  };
+  hush();
+  if(saidInstr[type] < 2){
+    saidInstr[type]++;
+    await speak(lines[type], 0.9);
+  }
+  if(wordText) await speak(wordText, 0.75);
+}
+
+async function onCorrect(extraDelay=0){
+  const c = state.challenges[state.idx];
+  recordHit(c.word, state.misses===0);
+  state.locked = true;
+  state.idx++;
+  renderGems();
+  const msg = praise();
+  feedback("⭐ " + msg, true);
+  await speak(msg, 1.0);
+  await new Promise(r=>setTimeout(r, 400+extraDelay));
+  if(state.idx >= CHALLENGES_PER_LEVEL) levelWin();
+  else playChallenge();
+}
+
+/* --- shared: pick similar-looking distractors (minimal pairs) --- */
+function similarityPick(target, pool, n){
+  const scored = pool
+    .filter(w=>w.w!==target.w)
+    .map(w=>{
+      let score = 0;
+      if(w.w.length===target.w.length) score+=2;
+      if(w.w[0]===target.w[0]) score+=2;
+      if(w.w[w.w.length-1]===target.w[target.w.length-1]) score+=1;
+      for(const ch of w.w) if(target.w.includes(ch)) score+=0.3;
+      return {w, score: score + Math.random()};
+    })
+    .sort((a,b)=>b.score-a.score);
+  return scored.slice(0,n).map(x=>x.w);
+}
+
+/* --- activity 1: hear the word, tap it --- */
+function renderListen(c, area){
+  const pool = WORDS[state.world];
+  const options = shuffle([c.word, ...similarityPick(c.word, pool, 2)]);
+
+  const p = document.createElement("p");
+  p.className = "prompt";
+  p.textContent = "Tap it! 👂";
+  area.appendChild(p);
+
+  const spk = document.createElement("button");
+  spk.className = "speaker";
+  spk.textContent = "🔊";
+  spk.onclick = ()=>{ hush(); speak(c.word.w, 0.75); };
+  area.appendChild(spk);
+
+  const row = document.createElement("div");
+  row.className = "choices";
+  const cardEls = new Map();
+  options.forEach(opt=>{
+    const b = document.createElement("button");
+    b.className = "word-card";
+    b.textContent = opt.w;
+    cardEls.set(opt.w, b);
+    b.onclick = async ()=>{
+      if(state.locked || soundingOut) return;
+      if(opt.w === c.word.w){
+        b.classList.add("pop");
+        onCorrect();
+      }else{
+        state.misses++;
+        recordMiss(c.word);
+        b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+        if(state.misses >= 2){
+          feedback("Sound it out! 💪", false);
+          const correct = cardEls.get(c.word.w);
+          correct.classList.add("pop");
+          correct.innerHTML = "";
+          const {el, spans} = bigWordEl(c.word, true);
+          el.style.fontSize = "2.5rem"; el.style.margin = "0";
+          correct.appendChild(el);
+          await soundOut(c.word, spans);
+        }else{
+          feedback("Good try! Hear it again. 👂", false);
+          hush(); await speak("Listen again."); await speak(c.word.w, 0.7);
+        }
+      }
+    };
+    row.appendChild(b);
+  });
+  area.appendChild(row);
+  setTimeout(()=>speakIntro("listen", c.word.w), 300);
+}
+
+/* --- activity 2: build the word from tiles --- */
+function renderBuild(c, area){
+  const p = document.createElement("p");
+  p.className = "prompt";
+  p.textContent = "Make it! 🔨";
+  area.appendChild(p);
+
+  if(c.word.e){
+    const pic = document.createElement("div");
+    pic.className = "story-art";
+    pic.textContent = c.word.e;
+    pic.style.margin = "4px 0";
+    area.appendChild(pic);
+  }
+
+  const spk = document.createElement("button");
+  spk.className = "speaker";
+  spk.textContent = "🔊";
+  spk.style.width = "76px"; spk.style.height = "76px"; spk.style.fontSize = "2.2rem";
+  spk.onclick = ()=>{ hush(); speak(c.word.w, 0.75); };
+  area.appendChild(spk);
+
+  const slots = document.createElement("div");
+  slots.className = "slots";
+  const slotEls = c.word.g.map(()=> {
+    const s = document.createElement("div");
+    s.className = "slot";
+    slots.appendChild(s);
+    return s;
+  });
+  area.appendChild(slots);
+
+  const allG = Object.keys(SOUNDS);
+  const distractors = shuffle(allG.filter(g=>!c.word.g.includes(g) && g.length===1)).slice(0,2);
+  const tiles = shuffle([...c.word.g, ...distractors]);
+
+  let next = 0;
+  const row = document.createElement("div");
+  row.className = "tiles";
+  tiles.forEach(g=>{
+    const t = document.createElement("button");
+    t.className = "tile";
+    t.textContent = g;
+    t.onclick = async ()=>{
+      if(state.locked || soundingOut || t.classList.contains("used")) return;
+      if(g === c.word.g[next]){
+        t.classList.add("used");
+        slotEls[next].textContent = g;
+        slotEls[next].classList.add("filled");
+        const snd = soundsFor(c.word)[next];
+        next++;
+        hush();
+        if(snd) speak(snd, 0.7);
+        if(next >= c.word.g.length){
+          feedback("You made it! 🔨", true);
+          await speak(c.word.w, 0.8);
+          onCorrect();
+        }
+      }else{
+        state.misses++;
+        recordMiss(c.word);
+        t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake");
+        if(state.misses >= 2){
+          feedback("Here is a hint! ✨", false);
+          hush();
+          const snd = soundsFor(c.word)[next];
+          if(snd) await speak("The next sound is. " + snd, 0.7);
+          else await speak("The last letter is a silent e.", 0.85);
+          state.misses = 0;
+        }else{
+          feedback("Not that one. Hear it! 👂", false);
+          hush(); speak(c.word.w, 0.7);
+        }
+      }
+    };
+    row.appendChild(t);
+  });
+  area.appendChild(row);
+
+  const help = document.createElement("div");
+  help.className = "helper-row";
+  const hb = document.createElement("button");
+  hb.className = "btn ghost small";
+  hb.textContent = "🔍 Sound it out";
+  hb.onclick = async ()=>{
+    hush();
+    const sounds = soundsFor(c.word);
+    for(let i=0;i<sounds.length;i++){
+      if(sounds[i]) await speak(sounds[i], 0.65);
+      else await speak("silent e", 0.85);
+    }
+    await speak(c.word.w, 0.8);
+  };
+  help.appendChild(hb);
+  area.appendChild(help);
+
+  setTimeout(()=>speakIntro("build", c.word.w), 300);
+}
+
+/* --- activity 3: read the word, pick the picture --- */
+function renderRead(c, area){
+  const p = document.createElement("p");
+  p.className = "prompt";
+  p.textContent = "Read it! Tap the picture. 👀";
+  area.appendChild(p);
+
+  const {el, spans} = bigWordEl(c.word, true);
+  area.appendChild(el);
+
+  const hb = document.createElement("button");
+  hb.className = "btn ghost small";
+  hb.textContent = "🔍 Sound it out";
+  hb.onclick = ()=>soundOut(c.word, spans);
+  area.appendChild(hb);
+
+  const pool = WORDS[state.world].filter(w=>w.e);
+  const others = shuffle(pool.filter(w=>w.w!==c.word.w)).slice(0,2);
+  const options = shuffle([c.word, ...others]);
+
+  const row = document.createElement("div");
+  row.className = "choices";
+  options.forEach(opt=>{
+    const b = document.createElement("button");
+    b.className = "word-card pic-card";
+    b.textContent = opt.e;
+    b.onclick = async ()=>{
+      if(state.locked || soundingOut) return;
+      if(opt.w === c.word.w){
+        b.classList.add("pop");
+        hush(); await speak(c.word.w, 0.85);
+        onCorrect();
+      }else{
+        state.misses++;
+        recordMiss(c.word);
+        b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+        feedback("Good try! Sound it out. 💪", false);
+        await soundOut(c.word, spans);
+      }
+    };
+    row.appendChild(b);
+  });
+  area.appendChild(row);
+  setTimeout(()=>speakIntro("read", null), 300);
+}
+
+/* ---------- level win / final rescue ---------- */
+function levelWin(){
+  const i = state.world;
+  save.done[i] = true;
+  if(i+1 < WORLDS.length) save.unlocked = Math.max(save.unlocked, i+2);
+  persist();
+  confetti();
+
+  if(i === WORLDS.length-1){
+    save.rescued = true; persist();
+    const m = member();
+    $("#rescue-art").textContent = "🐲💛" + m.e;
+    const txt = `The last lock clicks! The door opens... There is ${m.label}! Big, big hug! ` +
+      `Grumble the dragon says: "I am sorry. I was lonely. No one reads me stories." ` +
+      `So you read him one. You, ${m.label}, and Grumble. ` +
+      `You are a reader now! ⭐`;
+    $("#rescue-text").textContent = txt;
+    $("#btn-rescue-listen").onclick = ()=>{ hush(); speak(txt, 0.9); };
+    show("#scr-rescue");
+    speak("You did it, hero! " + txt, 0.95);
+  }else{
+    const w = WORLDS[i];
+    $("#win-art").textContent = "⭐" + w.icon + "⭐";
+    $("#win-title").textContent = "You win!";
+    $("#win-text").textContent = w.win(member());
+    show("#scr-levelwin");
+    speak("You win! " + w.win(member()), 0.95);
+  }
+}
+
+/* ---------- map ---------- */
+function renderMap(){
+  const m = member();
+  $("#map-sub").textContent = `Save ${m.label}! ${m.e}`;
+  const path = $("#map-path");
+  path.innerHTML = "";
+  WORLDS.forEach((w,i)=>{
+    const unlocked = i < save.unlocked;
+    const node = document.createElement("button");
+    node.className = "map-node" + (unlocked?"":" locked") + (save.done[i]?" done":"");
+    node.innerHTML = `
+      <span class="icon">${w.icon}</span>
+      <span class="label"><b>${i+1}. ${w.name}</b><span>${w.skill}</span></span>
+      <span class="status">${save.done[i] ? "⭐" : (unlocked ? "▶️" : "🔒")}</span>`;
+    if(unlocked) node.onclick = ()=>startWorld(i);
+    path.appendChild(node);
+  });
+}
+function goMap(){
+  renderMap();
+  show("#scr-map");
+  const next = WORLDS.findIndex((w,i)=> i<save.unlocked && !save.done[i]);
+  if(next > -1) speak(`Go to ${WORLDS[next].name}!`, 0.95);
+}
+
+/* ---------- wiring ---------- */
+$("#btn-start").onclick = ()=>{
+  speak(" ");   /* user gesture unlocks audio */
+  if(!save.member){ show("#scr-pick"); speak("Who did the dragon take? Tap one!", 0.9); }
+  else if(!save.assessed){ startAssessment(); }
+  else goMap();
+};
+$("#btn-parents").onclick = ()=>$("#modal-bg").classList.add("open");
+$("#btn-close-modal").onclick = ()=>$("#modal-bg").classList.remove("open");
+$("#modal-bg").onclick = e=>{ if(e.target.id==="modal-bg") $("#modal-bg").classList.remove("open"); };
+
+const grid = $("#pick-grid");
+FAMILY.forEach(f=>{
+  const b = document.createElement("button");
+  b.className = "pick-card";
+  b.innerHTML = `<span class="face">${f.e}</span>${f.label}`;
+  b.onclick = ()=>{
+    save.member = f.k; persist();
+    const txt = `The dragon took ${f.label}! Oh no! Read magic words. Save ${f.them}! But first — meet Ollie the owl.`;
+    $("#intro-art").textContent = "🐲💨" + f.e;
+    $("#intro-text").textContent = txt;
+    $("#btn-intro-listen").onclick = ()=>{ hush(); speak(txt, 0.9); };
+    show("#scr-intro");
+    speak(txt, 0.9);
+  };
+  grid.appendChild(b);
+});
+
+$("#btn-intro-go").onclick = ()=>{ if(!save.assessed) startAssessment(); else goMap(); };
+$("#btn-assess-skip").onclick = ()=>{
+  assess = null;
+  save.assessed = true; persist();
+  goMap();
+};
+$("#btn-result-go").onclick = ()=>goMap();
+$("#btn-owl-again").onclick = ()=>startAssessment();
+$("#btn-map-home").onclick = ()=>show("#scr-title");
+$("#btn-story-go").onclick = ()=>playChallenge();
+$("#btn-story-listen").onclick = ()=>{ hush(); speak($("#story-text").textContent, 0.9); };
+$("#btn-quit").onclick = ()=>goMap();
+$("#btn-win-next").onclick = ()=>goMap();
+$("#btn-play-again").onclick = ()=>goMap();
+
+/* debug hook for automated testing */
+window._wq = {
+  get state(){return state;},
+  get assess(){return assess;},
+  save, startWorld, playChallenge, startAssessment, WORLDS, WORDS
+};
+</script>
+</body>
+</html>
